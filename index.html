@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PestGuard — Pest Disruption System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1a7a4a;
+    --green-light: #22c55e;
+    --green-muted: #d1fae5;
+    --green-dark: #0f4c2a;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --blue: #3b82f6;
+    --bg: #f0fdf4;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --sidebar-w: 240px;
+    --radius: 16px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ---- LOGIN ---- */
+  #login-screen {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, #0f4c2a 0%, #166534 50%, #15803d 100%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999;
+    padding: 20px;
+  }
+  .login-card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 48px;
+    width: 100%; max-width: 420px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.3);
+    animation: slideUp 0.5s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes slideUp { from { opacity:0; transform: translateY(30px); } to { opacity:1; transform: translateY(0); } }
+  .login-logo { display: flex; align-items: center; justify-content: center; margin-bottom: 32px; }
+  .login-logo-icon {
+    width: 64px; height: 64px;
+    background: var(--green-dark);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .login-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; color: var(--text); text-align: center; margin-bottom: 4px; }
+  .login-sub { text-align: center; color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 500; color: #374151; margin-bottom: 6px; }
+  .form-group input {
+    width: 100%; padding: 14px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus { border-color: var(--green); }
+  .login-btn {
+    width: 100%; padding: 16px;
+    background: var(--green-dark);
+    color: #fff;
+    border: none; border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 8px;
+  }
+  .login-btn:hover { background: var(--green); }
+  .login-btn:active { transform: scale(0.98); }
+
+  /* ---- LAYOUT ---- */
+  #app { display: none; width: 100%; }
+  #app.visible { display: flex; }
+
+  aside {
+    width: var(--sidebar-w);
+    background: var(--green-dark);
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 28px 16px;
+    position: sticky; top: 0; height: 100vh;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .sidebar-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 8px;
+    margin-bottom: 40px;
+  }
+  .brand-icon {
+    width: 36px; height: 36px; background: var(--green-light);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .brand-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px; font-weight: 800;
+    color: #fff; letter-spacing: 1px;
+  }
+  .nav-section { font-size: 10px; font-weight: 600; color: #6b9b7f; letter-spacing: 1.5px; text-transform: uppercase; padding: 0 12px; margin: 20px 0 8px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #a7d9b8;
+    font-size: 14px; font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none; background: none;
+    width: 100%; text-align: left;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+  .nav-item.active { background: var(--green-light); color: var(--green-dark); font-weight: 700; }
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1); }
+  .logout-btn {
+    display: flex; align-items: center; gap: 10px;
+    color: #fca5a5; font-size: 14px; font-weight: 500;
+    padding: 10px 12px; border-radius: 10px;
+    cursor: pointer; border: none; background: none;
+    width: 100%; transition: background 0.2s;
+  }
+  .logout-btn:hover { background: rgba(239,68,68,0.15); }
+
+  /* ---- MAIN ---- */
+  main { flex: 1; padding: 32px; overflow-y: auto; min-width: 0; }
+
+  .page-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+  }
+  .page-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .header-actions { display: flex; align-items: center; gap: 12px; }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 100px;
+    font-size: 13px; font-weight: 500;
+  }
+  .user-avatar {
+    width: 26px; height: 26px; background: var(--green-dark);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 11px; font-family: 'Syne', sans-serif; font-weight: 700;
+  }
+  .notif-btn {
+    position: relative; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 50%; width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 18px;
+  }
+  .notif-badge {
+    position: absolute; top: -4px; right: -4px;
+    background: var(--red); color: #fff;
+    font-size: 10px; font-weight: 700;
+    width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---- NOTIFICATIONS ---- */
+  #notif-bar { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .notif-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 10px;
+    font-size: 13px; font-weight: 500;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .notif-item.warning { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+  .notif-item.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+  .notif-time { margin-left: auto; opacity: 0.6; font-size: 11px; font-family: 'DM Mono', monospace; }
+
+  /* ---- PAGES ---- */
+  .page { display: none; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+
+  /* ---- STAT CARDS ---- */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); transform: translateY(-2px); }
+  .stat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .stat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .stat-trend { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 100px; }
+  .trend-up { background: #fee2e2; color: var(--red); }
+  .trend-down { background: #dcfce7; color: #166534; }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; }
+
+  /* ---- SENSOR MINI CARDS ---- */
+  .sensor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .sensor-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+  .sensor-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .sensor-value { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; margin-bottom: 10px; }
+  .progress-bar { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 1s ease; }
+
+  /* ---- CHARTS ---- */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .chart-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 16px; color: #334155; }
+  .chart-wrap { height: 220px; position: relative; }
+
+  /* ---- CONTROLS ---- */
+  .auto-banner {
+    background: var(--green-dark);
+    border-radius: 20px; padding: 28px 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+  }
+  .auto-banner h3 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .auto-banner p { font-size: 13px; color: #a7d9b8; }
+  .mode-btn {
+    padding: 12px 24px; border-radius: 12px;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; border: none; transition: all 0.2s;
+  }
+  .mode-btn.auto { background: var(--green-light); color: var(--green-dark); }
+  .mode-btn.manual { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+
+  .controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 800px; }
+  @media (max-width: 700px) { .controls-grid { grid-template-columns: 1fr; } }
+  .control-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; }
+  .control-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .control-icon { font-size: 32px; }
+  .toggle {
+    width: 52px; height: 28px; border-radius: 99px;
+    background: #e2e8f0; border: none; cursor: pointer;
+    position: relative; transition: background 0.3s;
+  }
+  .toggle.on { background: var(--green-light); }
+  .toggle::after {
+    content: ''; position: absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    background: #fff; border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    transition: left 0.3s;
+  }
+  .toggle.on::after { left: 27px; }
+  .control-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .control-sub { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  input[type=range] {
+    width: 100%; accent-color: var(--green);
+    height: 6px; cursor: pointer;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 99px;
+    font-size: 12px; font-weight: 600; margin-top: 14px;
+  }
+  .status-pill.active { background: #dcfce7; color: #166534; }
+  .status-pill.inactive { background: #f1f5f9; color: var(--muted); }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .status-dot.active { background: var(--green-light); }
+  .status-dot.inactive { background: #94a3b8; }
+
+  .info-box {
+    background: #eff6ff; border: 1px solid #bfdbfe;
+    border-radius: 10px; padding: 12px 14px;
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 12px; color: #1e40af; font-weight: 500;
+    margin-top: 16px;
+  }
+
+  /* ---- DEVICES ---- */
+  .devices-list { display: flex; flex-direction: column; gap: 12px; max-width: 700px; }
+  .device-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px;
+  }
+  .device-left { display: flex; align-items: center; gap: 14px; }
+  .device-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .device-dot.active { background: var(--green-light); box-shadow: 0 0 0 4px #dcfce7; }
+  .device-dot.offline { background: #94a3b8; }
+  .device-name { font-weight: 600; font-size: 14px; }
+  .device-meta { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+  .device-right { display: flex; align-items: center; gap: 16px; }
+  .battery-num { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; }
+  .battery-low { color: var(--red); }
+  .battery-ok { color: var(--green); }
+  .device-badge {
+    padding: 4px 10px; border-radius: 99px;
+    font-size: 11px; font-weight: 700;
+  }
+  .badge-active { background: #dcfce7; color: #166534; }
+  .badge-offline { background: #fee2e2; color: #991b1b; }
+
+  /* ---- PLACEHOLDER ---- */
+  .placeholder {
+    background: var(--surface); border: 2px dashed var(--border);
+    border-radius: 24px; padding: 64px;
+    text-align: center; color: var(--muted);
+  }
+  .placeholder-icon { font-size: 48px; margin-bottom: 16px; }
+  .placeholder h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .placeholder p { font-size: 13px; }
+
+  /* ---- MOBILE NAV ---- */
+  .mobile-nav {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 10px; justify-content: space-around;
+    z-index: 100;
+  }
+  .mob-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--muted); font-size: 10px; font-weight: 500;
+    cursor: pointer; border: none; background: none; padding: 4px 10px;
+    border-radius: 8px; transition: color 0.2s;
+  }
+  .mob-btn.active { color: var(--green); }
+  .mob-btn svg { width: 20px; height: 20px; }
+
+  @media (max-width: 768px) {
+    aside { display: none; }
+    main { padding: 20px 16px 80px; }
+    .mobile-nav { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🌿</div>
+    </div>
+    <div class="login-title">PestGuard</div>
+    <div class="login-sub">Pest Disruption Management System</div>
+    <div class="form-group">
+      <label>Farmer ID / Email</label>
+      <input type="text" id="email-in" value="rajesh.kumar@farm.com"/>
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="pass-in" value="password123"/>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Access Dashboard</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-brand">
+      <div class="brand-icon">🌿</div>
+      <span class="brand-name">PESTGUARD</span>
+    </div>
+    <div class="nav-section">Main</div>
+    <button class="nav-item active" onclick="goPage('dashboard', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item" onclick="goPage('live', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      Live Monitoring
+    </button>
+    <button class="nav-item" onclick="goPage('controls', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Smart Controls
+    </button>
+    <button class="nav-item" onclick="goPage('insights', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      AI Insights
+    </button>
+    <button class="nav-item" onclick="goPage('devices', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg>
+      IoT Devices
+    </button>
+    <button class="nav-item" onclick="goPage('reports', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Reports
+    </button>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="doLogout()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="page-header">
+      <h1 class="page-title" id="page-title">Dashboard</h1>
+      <div class="header-actions">
+        <div class="notif-btn" onclick="toggleNotifs()">
+          🔔
+          <div class="notif-badge" id="notif-count" style="display:none">0</div>
+        </div>
+        <div class="user-chip">
+          <div class="user-avatar">RK</div>
+          <span>Rajesh Kumar</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="notif-bar"></div>
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon" style="background:#fee2e2">🐛</div>
+            <span class="stat-trend trend-up" id="stat-pest-trend">+12%</span>
+          </div>
+          <div class="stat-label">Pest Activity</div>
+          <div class="stat-value" id="stat-pest-activity">Low</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon" style="background:#dbeafe">💧</div>
+          </div>
+          <div class="stat-label">Fungus Risk</div>
+          <div class="stat-value" id="stat-fungus-risk">Low</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon" style="background:#dcfce7">📱</div>
+          </div>
+          <div class="stat-label">Active Devices</div>
+          <div class="stat-value">12 / 14</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="stat-icon" style="background:#fed7aa">🌡️</div>
+          </div>
+          <div class="stat-label">Avg Temperature</div>
+          <div class="stat-value" id="stat-temp">28°C</div>
+        </div>
+      </div>
+
+      <div class="sensor-grid" style="margin-bottom:24px">
+        <div class="sensor-card">
+          <div class="sensor-label">💧 Humidity</div>
+          <div class="sensor-value" id="sensor-humidity">65%</div>
+          <div class="progress-bar"><div class="progress-fill" id="bar-humidity" style="width:65%;background:#3b82f6"></div></div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-label">🌱 Soil Moisture</div>
+          <div class="sensor-value" id="sensor-moisture">40%</div>
+          <div class="progress-bar"><div class="progress-fill" id="bar-moisture" style="width:40%;background:#22c55e"></div></div>
+        </div>
+        <div class="sensor-card">
+          <div class="sensor-label">🐛 Pest Count</div>
+          <div class="sensor-value" id="sensor-pest-count">12</div>
+          <div id="activity-badge" class="status-pill inactive"><div class="status-dot inactive"></div> Low Activity</div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">Humidity Trend</div>
+          <div class="chart-wrap"><canvas id="humidity-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Pest Activity</div>
+          <div class="chart-wrap"><canvas id="pest-chart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS PAGE -->
+    <div class="page" id="page-controls">
+      <div class="auto-banner">
+        <div>
+          <h3>Smart Operation Mode</h3>
+          <p id="auto-desc">System is managing disruption automatically.</p>
+        </div>
+        <button class="mode-btn auto" id="auto-btn" onclick="toggleAutoMode()">AUTO ON</button>
+      </div>
+      <div class="controls-grid">
+        <div class="control-card">
+          <div class="control-head">
+            <div class="control-icon">🐛</div>
+            <button class="toggle" id="toggle-disruption" onclick="toggleControl('disruption')"></button>
+          </div>
+          <div class="control-title">Pheromone Disruption</div>
+          <div class="control-sub">Signal strength: <span id="signal-label">75</span>%</div>
+          <input type="range" min="0" max="100" value="75" id="signal-range" oninput="updateSignal(this.value)"/>
+          <div><span class="status-pill inactive" id="disruption-status"><span class="status-dot inactive"></span> Inactive</span></div>
+        </div>
+        <div class="control-card">
+          <div class="control-head">
+            <div class="control-icon">💧</div>
+            <button class="toggle" id="toggle-capsule" onclick="toggleControl('capsule')"></button>
+          </div>
+          <div class="control-title">Anti-Fungal Release</div>
+          <div class="control-sub">Humidity-triggered system</div>
+          <div class="info-box">ℹ️ Auto-Logic: Only releases when humidity > 80%</div>
+          <div><span class="status-pill inactive" id="capsule-status"><span class="status-dot inactive"></span> Standby</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEVICES PAGE -->
+    <div class="page" id="page-devices">
+      <div class="devices-list" id="devices-list"></div>
+    </div>
+
+    <!-- OTHER PAGES -->
+    <div class="page" id="page-live">
+      <div class="placeholder">
+        <div class="placeholder-icon">📹</div>
+        <h3>Live Monitoring</h3>
+        <p>Camera feeds and live sensor streams will appear here.</p>
+      </div>
+    </div>
+    <div class="page" id="page-insights">
+      <div class="placeholder">
+        <div class="placeholder-icon">⚡</div>
+        <h3>AI Insights</h3>
+        <p>Machine learning predictions and recommendations.</p>
+      </div>
+    </div>
+    <div class="page" id="page-reports">
+      <div class="placeholder">
+        <div class="placeholder-icon">📄</div>
+        <h3>Reports</h3>
+        <p>Generate and export field reports.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- MOBILE NAV -->
+  <nav class="mobile-nav">
+    <button class="mob-btn active" onclick="goPage('dashboard', this)" id="mob-dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Home
+    </button>
+    <button class="mob-btn" onclick="goPage('controls', this)" id="mob-controls">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Controls
+    </button>
+    <button class="mob-btn" onclick="goPage('devices', this)" id="mob-devices">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      Devices
+    </button>
+  </nav>
+</div>
+
+<script>
+// ---- STATE ----
+const state = {
+  sensors: { temp: 28, humidity: 65, moisture: 40 },
+  pestData: { activity: 'Low', count: 12, yellowSpots: false },
+  controls: { autoMode: true, disruptionActive: false, capsuleActive: false, signalStrength: 75 },
+  historicalData: [],
+  notifications: [],
+  currentPage: 'dashboard'
+};
+
+const devices = [
+  { id: 'IOT-001', name: 'North Field Hub', location: 'Field A', battery: 85, status: 'Active' },
+  { id: 'IOT-002', name: 'South Pheromone Dispenser', location: 'Field B', battery: 92, status: 'Active' },
+  { id: 'IOT-003', name: 'Fungal Camera Node', location: 'Field A', battery: 12, status: 'Offline' },
+];
+
+// ---- CHARTS ----
+let humidityChart, pestChart;
+
+function initCharts() {
+  const baseOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#94a3b8' } },
+      y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 }, color: '#94a3b8' } }
+    }
+  };
+
+  humidityChart = new Chart(document.getElementById('humidity-chart'), {
+    type: 'line',
+    data: {
+      labels: [], datasets: [{
+        data: [], borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)',
+        fill: true, tension: 0.4, pointRadius: 2, borderWidth: 2
+      }]
+    },
+    options: { ...baseOpts }
+  });
+
+  pestChart = new Chart(document.getElementById('pest-chart'), {
+    type: 'bar',
+    data: {
+      labels: [], datasets: [{
+        data: [], backgroundColor: '#ef4444', borderRadius: 4
+      }]
+    },
+    options: { ...baseOpts }
+  });
+}
+
+function updateCharts() {
+  const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  state.historicalData.push({ time: t, humidity: Math.round(state.sensors.humidity), pests: state.pestData.count });
+  if (state.historicalData.length > 15) state.historicalData.shift();
+
+  const labels = state.historicalData.map(d => d.time);
+  humidityChart.data.labels = labels;
+  humidityChart.data.datasets[0].data = state.historicalData.map(d => d.humidity);
+  humidityChart.update('none');
+
+  pestChart.data.labels = labels;
+  pestChart.data.datasets[0].data = state.historicalData.map(d => d.pests);
+  pestChart.update('none');
+}
+
+// ---- SENSOR UPDATE ----
+function updateSensorUI() {
+  const s = state.sensors;
+  const p = state.pestData;
+
+  document.getElementById('sensor-humidity').textContent = Math.round(s.humidity) + '%';
+  document.getElementById('sensor-moisture').textContent = Math.round(s.moisture) + '%';
+  document.getElementById('sensor-pest-count').textContent = p.count;
+  document.getElementById('bar-humidity').style.width = s.humidity + '%';
+  document.getElementById('bar-moisture').style.width = s.moisture + '%';
+  document.getElementById('stat-temp').textContent = Math.round(s.temp) + '°C';
+  document.getElementById('stat-pest-activity').textContent = p.activity;
+  document.getElementById('stat-fungus-risk').textContent = s.humidity > 80 ? 'High' : 'Low';
+
+  const badge = document.getElementById('activity-badge');
+  const isHigh = p.activity === 'High', isMed = p.activity === 'Medium';
+  badge.className = 'status-pill ' + (isHigh || isMed ? 'active' : 'inactive');
+  badge.innerHTML = `<div class="status-dot ${isHigh || isMed ? 'active' : 'inactive'}"></div> ${p.activity} Activity`;
+
+  const trend = document.getElementById('stat-pest-trend');
+  if (p.count > 20) { trend.textContent = '+12%'; trend.className = 'stat-trend trend-up'; }
+  else { trend.textContent = '-5%'; trend.className = 'stat-trend trend-down'; }
+}
+
+// ---- CONTROLS UI ----
+function updateControlsUI() {
+  const c = state.controls;
+  const dBtn = document.getElementById('toggle-disruption');
+  const cBtn = document.getElementById('toggle-capsule');
+  dBtn.className = 'toggle' + (c.disruptionActive ? ' on' : '');
+  cBtn.className = 'toggle' + (c.capsuleActive ? ' on' : '');
+
+  const dStatus = document.getElementById('disruption-status');
+  dStatus.className = 'status-pill ' + (c.disruptionActive ? 'active' : 'inactive');
+  dStatus.innerHTML = `<span class="status-dot ${c.disruptionActive ? 'active' : 'inactive'}"></span> ${c.disruptionActive ? 'Active' : 'Inactive'}`;
+
+  const cStatus = document.getElementById('capsule-status');
+  cStatus.className = 'status-pill ' + (c.capsuleActive ? 'active' : 'inactive');
+  cStatus.innerHTML = `<span class="status-dot ${c.capsuleActive ? 'active' : 'inactive'}"></span> ${c.capsuleActive ? 'Releasing' : 'Standby'}`;
+
+  const autoBtn = document.getElementById('auto-btn');
+  autoBtn.className = 'mode-btn ' + (c.autoMode ? 'auto' : 'manual');
+  autoBtn.textContent = c.autoMode ? 'AUTO ON' : 'MANUAL';
+  document.getElementById('auto-desc').textContent = c.autoMode
+    ? 'System is managing disruption automatically.'
+    : 'Manual control active.';
+}
+
+// ---- NOTIFICATIONS ----
+function addNotification(text, type = 'info') {
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  state.notifications.unshift({ id: Date.now(), text, type, time });
+  if (state.notifications.length > 10) state.notifications.pop();
+  renderNotifs();
+}
+
+function renderNotifs() {
+  const bar = document.getElementById('notif-bar');
+  const badge = document.getElementById('notif-count');
+  const n = state.notifications.length;
+  if (n > 0) { badge.style.display = 'flex'; badge.textContent = n; }
+  else { badge.style.display = 'none'; }
+  bar.innerHTML = state.notifications.slice(0, 2).map(n =>
+    `<div class="notif-item ${n.type}">
+      ${n.type === 'warning' ? '⚠️' : 'ℹ️'} <span>${n.text}</span>
+      <span class="notif-time">${n.time}</span>
+    </div>`
+  ).join('');
+}
+
+function toggleNotifs() {
+  state.notifications = [];
+  renderNotifs();
+}
+
+// ---- DEVICES ----
+function renderDevices() {
+  document.getElementById('devices-list').innerHTML = devices.map(d => `
+    <div class="device-card">
+      <div class="device-left">
+        <div class="device-dot ${d.status === 'Active' ? 'active' : 'offline'}"></div>
+        <div>
+          <div class="device-name">${d.name}</div>
+          <div class="device-meta">📍 ${d.location} · ${d.id}</div>
+        </div>
+      </div>
+      <div class="device-right">
+        <div>
+          <div style="font-size:11px;color:var(--muted);font-weight:500">Battery</div>
+          <div class="battery-num ${d.battery < 20 ? 'battery-low' : 'battery-ok'}">${d.battery}%</div>
+        </div>
+        <span class="device-badge ${d.status === 'Active' ? 'badge-active' : 'badge-offline'}">${d.status}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ---- LIVE SIMULATION ----
+function tick() {
+  state.sensors.temp = Math.max(15, Math.min(45, state.sensors.temp + (Math.random() * 2 - 1)));
+  state.sensors.humidity = Math.max(30, Math.min(95, state.sensors.humidity + (Math.random() * 4 - 2)));
+  state.sensors.moisture = Math.max(10, Math.min(100, state.sensors.moisture + (Math.random() * 2 - 1)));
+
+  const newCount = Math.max(0, state.pestData.count + Math.floor(Math.random() * 5 - 2));
+  state.pestData.count = newCount;
+  state.pestData.activity = newCount > 50 ? 'High' : newCount > 20 ? 'Medium' : 'Low';
+  state.pestData.yellowSpots = Math.random() > 0.8;
+
+  // Auto-mode logic
+  if (state.controls.autoMode) {
+    if (state.sensors.humidity > 80 && state.pestData.yellowSpots && !state.controls.capsuleActive) {
+      state.controls.capsuleActive = true;
+      addNotification('Fungal Risk High: Auto-activating capsule system', 'warning');
+    } else if (state.sensors.humidity < 70 && state.controls.capsuleActive) {
+      state.controls.capsuleActive = false;
+    }
+    if (state.pestData.count > 30 && !state.controls.disruptionActive) {
+      state.controls.disruptionActive = true;
+      addNotification('Pest Activity Spike: Disruption System Engaged', 'info');
+    }
+  }
+
+  updateSensorUI();
+  updateControlsUI();
+  updateCharts();
+}
+
+// ---- ACTIONS ----
+function doLogin() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').classList.add('visible');
+  initCharts();
+  renderDevices();
+  tick();
+  setInterval(tick, 5000);
+}
+
+function doLogout() {
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function goPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.mob-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const titles = { dashboard: 'Dashboard', live: 'Live Monitoring', controls: 'Smart Controls', insights: 'AI Insights', devices: 'IoT Devices', reports: 'Reports' };
+  document.getElementById('page-title').textContent = titles[id] || id;
+  state.currentPage = id;
+}
+
+function toggleAutoMode() {
+  state.controls.autoMode = !state.controls.autoMode;
+  updateControlsUI();
+}
+
+function toggleControl(key) {
+  if (state.controls.autoMode && (key === 'disruption' || key === 'capsule')) {
+    state.controls.autoMode = false;
+    addNotification('Manual override: Auto-mode disabled', 'info');
+  }
+  if (key === 'disruption') state.controls.disruptionActive = !state.controls.disruptionActive;
+  if (key === 'capsule') state.controls.capsuleActive = !state.controls.capsuleActive;
+  updateControlsUI();
+}
+
+function updateSignal(val) {
+  state.controls.signalStrength = Number(val);
+  document.getElementById('signal-label').textContent = val;
+  if (state.controls.autoMode) {
+    state.controls.autoMode = false;
+    updateControlsUI();
+  }
+}
+</script>
+</body>
+</html>
